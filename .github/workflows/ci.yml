@@ -13,9 +13,13 @@ concurrency:
 jobs:
   swift:
     name: Swift tests (macOS)
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - name: Select the newest stable Xcode 27
+        run: |
+          xcode=$(for app in /Applications/Xcode_27*.app; do realpath "$app"; done | grep -viE 'beta|candidate' | sort -uV | tail -n 1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
       - name: Toolchain
         run: |
           swift --version
@@ -29,7 +33,7 @@ jobs:
     name: Demo audio script
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Regenerate the demo audio and compare
         run: |
           python3 scripts/generate-demo-audio.py "$RUNNER_TEMP/demo-audio"
@@ -43,23 +47,31 @@ jobs:
 
   test:
     name: Tests (${{ matrix.platform }})
-    runs-on: macos-26
+    runs-on: xcode-27
     strategy:
       fail-fast: false
       matrix:
         platform: [iOS, watchOS]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - name: Select the newest stable Xcode 27
+        run: |
+          xcode=$(for app in /Applications/Xcode_27*.app; do realpath "$app"; done | grep -viE 'beta|candidate' | sort -uV | tail -n 1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
       - name: Build & test on ${{ matrix.platform }} Simulator
         run: bash scripts/test.sh ${{ matrix.platform }}
 
   example:
     name: Example apps
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - name: Select the newest stable Xcode 27
+        run: |
+          xcode=$(for app in /Applications/Xcode_27*.app; do realpath "$app"; done | grep -viE 'beta|candidate' | sort -uV | tail -n 1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: which xcodegen || brew install xcodegen
       - name: Install watchOS platform if missing
         run: |
           if ! xcrun simctl list runtimes available | grep -q watchOS; then
@@ -83,17 +95,30 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO
 
+  xcode-26:
+    name: Builds with Xcode 26
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: swift build
+
   screenshots:
     name: README screenshots
     if: github.event_name != 'pull_request'
     needs: [swift, test, example, demo-audio]
-    runs-on: macos-26
+    runs-on: xcode-27
+    timeout-minutes: 45
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - name: Select the newest stable Xcode 27
+        run: |
+          xcode=$(for app in /Applications/Xcode_27*.app; do realpath "$app"; done | grep -viE 'beta|candidate' | sort -uV | tail -n 1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: which xcodegen || brew install xcodegen
       - name: Generate project
         working-directory: Example
         run: xcodegen generate
