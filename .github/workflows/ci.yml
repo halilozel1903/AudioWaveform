@@ -34,10 +34,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Select the newest stable Xcode 27
-        run: |
-          xcode=$(for app in /Applications/Xcode_27*.app; do realpath "$app"; done | grep -viE 'beta|candidate' | sort -uV | tail -n 1)
-          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
       - name: Regenerate the demo audio and compare
         run: |
           python3 scripts/generate-demo-audio.py "$RUNNER_TEMP/demo-audio"
@@ -112,6 +108,7 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: [swift, test, example, demo-audio]
     runs-on: xcode-27
+    timeout-minutes: 45
     permissions:
       contents: write
     steps:
